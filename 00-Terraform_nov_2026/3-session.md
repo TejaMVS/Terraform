@@ -209,3 +209,25 @@ locals {
 ```
 
 The result is `["i-111", "i-333"]`.
+
+
+## Terrraform state :
+* terraform.tfstate
+* terraform.tfstate.backup
+* state file is locked , while the terraform action is happening 
+* We have to manage state file remotely while multiple members are working 
+* State file should be locked when someone is working on it 
+
+* s3 - we use s3 to store files and lock it 
+* previously we need to used dynamo db and lock it . Now s3 came up with lock feature 
+
+* Secure the state file :
+  * users should not have access to delete the state file 
+  * The statefile should have versions 
+  * backup bucket with replication
+
+## Locals :
+* locals are varaibales with extra capabilities :
+* you cant add two variables in the variables file . Locals helps to add the two variables 
+* local values cant be overwritten 
+* we can store functions or expression in local   
