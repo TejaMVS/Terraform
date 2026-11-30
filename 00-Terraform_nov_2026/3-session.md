@@ -211,23 +211,78 @@ locals {
 The result is `["i-111", "i-333"]`.
 
 
-## Terrraform state :
-* terraform.tfstate
-* terraform.tfstate.backup
-* state file is locked , while the terraform action is happening 
-* We have to manage state file remotely while multiple members are working 
-* State file should be locked when someone is working on it 
+## Terraform State
 
-* s3 - we use s3 to store files and lock it 
-* previously we need to used dynamo db and lock it . Now s3 came up with lock feature 
+Terraform stores resource metadata and configuration state in `terraform.tfstate`.
 
-* Secure the state file :
-  * users should not have access to delete the state file 
-  * The statefile should have versions 
-  * backup bucket with replication
+The state file:
 
-## Locals :
-* locals are varaibales with extra capabilities :
-* you cant add two variables in the variables file . Locals helps to add the two variables 
-* local values cant be overwritten 
-* we can store functions or expression in local   
+- Tracks the resources managed by Terraform
+- Maps Terraform resource names to real infrastructure IDs
+- Stores resource attributes used in expressions
+- Is locked while Terraform is performing an action
+- Must be managed remotely when multiple team members work on the same configuration
+
+### Remote State
+
+AWS S3 can store and lock Terraform state files.
+
+To secure the remote state file:
+
+- Restrict delete permissions for users
+- Enable versioning on the S3 bucket
+- Enable replication or maintain a backup bucket
+- Use encryption and appropriate bucket policies
+- Enable state locking so only one Terraform operation modifies the state at a time
+
+Previously, DynamoDB was used for state locking. Many AWS configurations can now use S3 native state locking.
+
+Example backend configuration:
+
+```terraform
+terraform {
+  backend "s3" {
+    bucket       = "my-terraform-state"
+    key          = "production/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+```
+
+Never edit the state file manually.
+
+## Locals
+
+Locals store reusable expressions and calculated values.
+
+- Local values are not separate input variables
+- Local values cannot be overwritten
+- Locals can use functions and expressions
+- Locals can combine values from one or more variables
+
+```terraform
+variable "project" {
+  type    = string
+  default = "training"
+}
+
+variable "environment" {
+  type    = string
+  default = "development"
+}
+
+locals {
+  name_prefix = "${var.project}-${var.environment}"
+  common_tags = {
+    Project     = var.project
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket" "example" {
+  bucket = "${local.name_prefix}-bucket"
+  tags   = local.common_tags
+}
+```

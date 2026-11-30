@@ -29,3 +29,7 @@ terraform.rc
 
 # Ignore saved execution plans (contain full state and secret values)
 *.tfplan
+
+
+# Ignore pem files (contain private keys)
+*.pem
