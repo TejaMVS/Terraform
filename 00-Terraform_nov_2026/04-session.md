@@ -106,3 +106,5 @@ resource "aws_instance" "example" {
   }
 }
 ```
+
+* when condition in provisioners 
