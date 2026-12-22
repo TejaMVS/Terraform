@@ -102,3 +102,68 @@ terraform apply -var-file="environments/dev/dev.tfvars"
 * **Pair `.tfvars` with `.tfbackend`:** Keeping `dev.tfvars` alongside `dev.s3.tfbackend` prevents accidentally applying `dev` variables against a `prod` state file.
 * **Exclude sensitive `.tfvars` from Git:** Add `*.tfvars` (or `*.secret.tfvars`) to `.gitignore` and commit a `terraform.tfvars.example` template with dummy values for teammates.
 * Set up a parameterized CI/CD pipeline with options to select the environment and action (plan/apply). The pipeline should use the matching state file and variables file for the selected environment, managed through the backend automation.
+
+
+### Seperate repos for each environment 
+* Same repeated code 
+* environment fully isolated 
+
+
+### terraform modules :
+* Terraform modules helps us to reuse the code same like function
+
+#### Basic Terraform Module Structure
+
+```text
+terraform-project/
+├── main.tf                  # Root caller that invokes the module
+├── providers.tf             # Cloud provider configuration (AWS, Azure, etc.)
+└── modules/
+    └── web-server/          # Reusable module directory
+        ├── main.tf          # Resources created by this module
+        ├── variables.tf     # Inputs accepted by this module
+        └── outputs.tf       # Outputs returned to the root caller
+```
+
+### Minimal Code Example
+
+#### 1. Module Files (`modules/web-server/`)
+
+* **`variables.tf`**
+  ```hcl
+  variable "instance_type" {
+    type = string
+  }
+  ```
+
+* **`main.tf`**
+  ```hcl
+  resource "aws_instance" "this" {
+    ami           = "ami-0c55b159cbfafe1f0"
+    instance_type = var.instance_type
+  }
+  ```
+
+* **`outputs.tf`**
+  ```hcl
+  output "public_ip" {
+    value = aws_instance.this.public_ip
+  }
+  ```
+
+#### 2. Root Caller (`main.tf`)
+
+```hcl
+module "app_server" {
+  source        = "./modules/web-server"
+  instance_type = "t3.micro"
+}
+
+output "server_ip" {
+  value = module.app_server.public_ip
+}
+```
+
+### Key Rules
+* **Three core files:** Every module needs `main.tf`, `variables.tf`, and `outputs.tf`.
+* **Root-only providers & backend:** Keep `provider` and `backend` blocks in the root directory—never inside `modules/`.
